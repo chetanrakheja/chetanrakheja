@@ -1,0 +1,23 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "scripts": [
+    {
+      "name": "Setup",
+      "command": "npm ci",
+      "icon": "configure",
+      "runOnWorktreeCreate": true
+    },
+    {
+      "name": "Dev",
+      "command": "npm run dev",
+      "icon": "play",
+      "previewUrl": "http://localhost:3000",
+      "stopOnSettle": true
+    },
+    {
+      "name": "Lint",
+      "command": "npm run lint",
+      "icon": "lint"
+    }
+  ]
+}

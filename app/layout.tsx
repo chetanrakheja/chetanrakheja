@@ -19,23 +19,23 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Chetan Rakheja — Senior SDET & AI Engineer",
+  title: "Chetan Rakheja — AI Engineer, Multi-Agent Systems",
   description:
-    "Senior SDET with 6+ years in distributed systems and backend engineering. Designing LLM agent workflows, MCP tooling, and production AI infrastructure.",
-  keywords: ["Chetan Rakheja", "AI Engineer", "SDET", "MCP", "LLM", "Agentic Workflows", "Python", "Next.js"],
+    "AI Engineer with 7+ years of Python automation. Multi-agent orchestration (Claude, Codex, Gemini), agent tooling and MCP, and deterministic verification harnesses.",
+  keywords: ["Chetan Rakheja", "AI Engineer", "Multi-Agent Systems", "MCP", "Claude", "Codex", "Gemini", "Agentic Workflows", "Python"],
   authors: [{ name: "Chetan Rakheja" }],
   openGraph: {
     type: "website",
     locale: "en_US",
     url: "https://chetanrakheja.com",
     siteName: "Chetan Rakheja",
-    title: "Chetan Rakheja — Senior SDET & AI Engineer",
-    description: "Senior SDET with 6+ years in distributed systems and backend engineering. Designing LLM agent workflows, MCP tooling, and production AI infrastructure.",
+    title: "Chetan Rakheja — AI Engineer, Multi-Agent Systems",
+    description: "AI Engineer with 7+ years of Python automation. Multi-agent orchestration (Claude, Codex, Gemini), agent tooling and MCP, and deterministic verification harnesses.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Chetan Rakheja — Senior SDET & AI Engineer",
-    description: "Senior SDET with 6+ years in distributed systems and backend engineering. Designing LLM agent workflows, MCP tooling, and production AI infrastructure.",
+    title: "Chetan Rakheja — AI Engineer, Multi-Agent Systems",
+    description: "AI Engineer with 7+ years of Python automation. Multi-agent orchestration (Claude, Codex, Gemini), agent tooling and MCP, and deterministic verification harnesses.",
   },
   robots: { index: true, follow: true },
 };

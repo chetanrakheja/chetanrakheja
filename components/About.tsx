@@ -7,15 +7,11 @@ import { useRef } from "react";
 const statusItems = [
   { label: "Currently at", value: "Iris Software Pvt. Ltd." },
   { label: "Client", value: "National Australia Bank (NAB)" },
-  { label: "Experience", value: "6.6+ years" },
+  { label: "Experience", value: "7+ years" },
   { label: "Location", value: "New Delhi, India" },
   {
-    label: "Building",
-    value: "AICredits.in · MasterPrompting.net",
-    links: [
-      { text: "AICredits.in", href: "https://aicredits.in" },
-      { text: "MasterPrompting.net", href: "https://masterprompting.net" },
-    ],
+    label: "Focus",
+    value: "Multi-agent orchestration · Agent tooling & MCP · Verification harnesses",
   },
 ];
 
@@ -43,23 +39,26 @@ export default function About() {
             {/* Text */}
             <div className="lg:col-span-3 space-y-5 text-[var(--muted)] leading-relaxed text-[0.95rem]">
               <p>
-                I&apos;m a Senior SDET with 6.6+ years of experience in distributed
-                systems, API engineering, and backend validation for
-                enterprise-scale applications. I&apos;m currently at Iris Software
-                Pvt. Ltd., working on behalf of National Australia Bank (NAB).
+                I&apos;m an AI engineer with 7+ years of Python automation, REST
+                API tooling, and distributed-system validation behind me. I&apos;m
+                currently at Iris Software Pvt. Ltd., on the National Australia
+                Bank (NAB) engagement, where I prototyped MCP-compatible agent
+                tooling that runs multi-step API workflows and verifies database
+                state.
               </p>
               <p>
-                Over the past year I&apos;ve been going deep into AI engineering:
-                designing and integrating custom MCP-compatible tooling,
-                building LLM-powered workflows, and shipping production AI
-                projects independently.
+                My focus is multi-agent engineering: Claude, Codex and Gemini
+                with clear roles, task-based routing, and an independent
+                reviewer from a different vendor than the author. Around that,
+                I build typed read-only MCP tools and CLIs, and agent skills
+                that turn repeated mistakes into enforced checks.
               </p>
               <p>
-                My QA background gives me something most AI engineers don&apos;t
-                naturally have: a systematic instinct for evaluation, edge
-                cases, and failure modes. When I look at an LLM-powered system,
-                I think about where it breaks, how to measure it, and how to
-                make it reliable.
+                My test-engineering background is the differentiator: I assume
+                the happy path works and look for what nobody checked. That
+                means mutation testing with deliberate failures, property-based
+                invariants, and verification harnesses that do not depend on the
+                model behaving.
               </p>
             </div>
 
@@ -76,27 +75,7 @@ export default function About() {
                     <span className="font-mono text-[10px] text-[var(--muted)] uppercase tracking-wider">
                       {item.label}
                     </span>
-                    {item.links ? (
-                      <span className="text-sm text-[var(--fg)]">
-                        {item.links.map((link, i) => (
-                          <span key={link.href}>
-                            <a
-                              href={link.href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="hover:text-[var(--accent)] transition-colors"
-                            >
-                              {link.text}
-                            </a>
-                            {i < item.links!.length - 1 && (
-                              <span className="text-[var(--border)] mx-1">·</span>
-                            )}
-                          </span>
-                        ))}
-                      </span>
-                    ) : (
-                      <span className="text-sm text-[var(--fg)]">{item.value}</span>
-                    )}
+                    <span className="text-sm text-[var(--fg)]">{item.value}</span>
                   </div>
                 ))}
               </div>

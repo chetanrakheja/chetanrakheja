@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import TerminalAnimation from "./TerminalAnimation";
 
-const techTags = ["MCP", "Python", "LLM", "RAG", "Agentic Workflows", "Pytest", "Kafka"];
+const techTags = ["Multi-Agent", "Claude", "Codex", "Gemini", "MCP", "Evals", "Python"];
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -42,11 +42,11 @@ export default function Hero() {
               variants={itemVariants}
               className="text-5xl sm:text-6xl lg:text-7xl font-semibold leading-[1.1] tracking-tight text-[var(--fg)]"
             >
-              Senior SDET.
+              AI Engineer.
               <br />
-              <span className="text-[var(--accent)]">Building AI</span>
+              <span className="text-[var(--accent)]">Building multi-agent</span>
               <br />
-              Systems.
+              systems.
             </motion.h1>
 
             {/* Subheading */}
@@ -54,10 +54,10 @@ export default function Hero() {
               variants={itemVariants}
               className="text-lg text-[var(--muted)] leading-relaxed max-w-lg"
             >
-              6.6+ years in distributed systems, API engineering, and backend
-              validation for enterprise-scale applications. Exploring AI
-              engineering through LLM agent workflows, MCP tooling, and
-              production AI infrastructure.
+              7+ years of Python automation and API engineering, now building
+              multi-agent workflows across Claude, Codex and Gemini: agent
+              tooling and MCP, plus deterministic verification harnesses that
+              keep AI-written code honest.
             </motion.p>
 
             {/* CTAs */}

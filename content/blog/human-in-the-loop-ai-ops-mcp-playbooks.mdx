@@ -1,0 +1,226 @@
+---
+title: "Human-in-the-Loop AI Ops: Playbooks First, Read-Only MCP Tools, Approvals Bound to an Exact Version"
+date: "2026-12-04"
+excerpt: "A design for AI-assisted operations that I would let near production: deterministic playbooks that run before any model call, typed read-only MCP tools, a sanitizer at the tool boundary, and approvals that are only valid for the exact thing a human reviewed."
+tags: ["MCP", "AI Operations", "Human-in-the-Loop", "Privacy", "Observability", "AI Engineering"]
+readTime: "10 min read"
+---
+
+The tempting way to build an AI operations assistant is to give a model a shell, a database connection and an alert feed, and tell it to fix things. It demos well. It also hands a probabilistic system the exact permissions you would hesitate to give a new hire on their first day.
+
+The design below is the opposite. The model gets less than it wants, sees only what it needs, and can only propose. A person approves, and the approval is worth exactly one thing. I arrived at it by building observability and triage tooling for my own services, and by working on MCP tooling in a regulated enterprise setting where "the model touched the wrong table" is an incident, not a bug.
+
+## The pipeline
+
+Every alert goes through the same stages, in order:
+
+1. **Playbook.** A deterministic function decides what the alert is and gathers the evidence. No model involved.
+2. **Sanitize.** Evidence is stripped and pseudonymised before it can reach a model.
+3. **Model (only if needed).** The model sees sanitized evidence, calls typed read-only tools to dig further, and produces a proposal.
+4. **Approval queue.** The proposal is stored as an immutable record. A human reviews and approves or rejects.
+5. **Execute.** A small executor runs only the approved record, and only if nothing underneath it has changed.
+
+The order is the design. Anything that can be decided without a model is decided without a model, because that is cheaper, faster, repeatable and testable.
+
+## Stage 1: playbooks before LLM calls
+
+A large share of operational alerts are not mysteries. They are a known failure with a known check. The playbook layer encodes those:
+
+```python
+from dataclasses import dataclass
+
+@dataclass
+class Evidence:
+    alert: str
+    facts: dict
+    verdict: str | None      # None means "playbook could not decide"
+    suggested_action: str | None
+
+def playbook_zero_cost_fallback(alert: dict, metrics, ledger) -> Evidence:
+    window = (alert["start"], alert["end"])
+    rows = ledger.zero_cost_completions(*window, limit=200)
+    by_provider = {}
+    for r in rows:
+        by_provider[r.provider] = by_provider.get(r.provider, 0) + 1
+
+    only_provider = next(iter(by_provider), None)
+    if rows and len(by_provider) == 1 and metrics.provider_degraded(only_provider, *window):
+        return Evidence(
+            alert="zero_cost_fallback",
+            facts={"count": len(rows), "by_provider": by_provider},
+            verdict="Known pattern: upstream degradation triggered fallback pricing gap",
+            suggested_action="open_runbook:fallback-pricing",
+        )
+    return Evidence("zero_cost_fallback", {"count": len(rows), "by_provider": by_provider},
+                    verdict=None, suggested_action=None)
+```
+
+If `verdict` is set, the system posts a result and stops. No model call, no token spend, same answer every time. If it is `None`, the facts the playbook already collected become the model's starting context, so the model begins from evidence and not from "something is wrong, please investigate".
+
+Two side effects I did not plan for. First, playbooks are unit-testable like any other code, which means the triage logic has a regression suite. Second, every time the model solves something novel, the useful question afterwards is "can this become a playbook?" The model's role shrinks over time on the things that repeat.
+
+## Stage 2: the sanitizer sits at the tool boundary
+
+A privacy rule that depends on the model behaving is not a privacy rule. The sanitizer runs in code, between the data and the model, and the model never receives the unsanitized form.
+
+The design choices that matter:
+
+**Allowlist, not blocklist.** Each tool declares which fields it returns. A new column added to a table does not leak, because it is not in the allowlist. Blocklists fail the first time someone adds a field.
+
+**Pseudonymise, do not just delete.** If every email becomes `[REDACTED]`, the model cannot tell that three failures belong to one user. Replacing identifiers with a keyed hash (an HMAC with a secret that never leaves the server) keeps correlation and removes identity: `user_7f3a9c`, stable inside a run, meaningless outside it.
+
+**Scrub secrets by pattern and by position.** API keys, bearer tokens and connection strings are matched by pattern. Fields that should never carry them, such as request bodies and headers, are dropped outright rather than scanned.
+
+**Test it like a security control.** The sanitizer has golden-file tests with realistic dirty input, plus a property test: for any generated string containing something shaped like a key, the output must not contain it. When a leak is found in logs, the fix is a new fixture first and a code change second.
+
+```python
+import hmac, hashlib, re
+
+SECRET_PATTERNS = [
+    re.compile(r"sk-[A-Za-z0-9_\-]{16,}"),
+    re.compile(r"Bearer\s+[A-Za-z0-9._\-]{16,}"),
+    re.compile(r"postgres(?:ql)?://\S+"),
+]
+
+def pseudonym(value: str, key: bytes, prefix: str) -> str:
+    digest = hmac.new(key, value.encode(), hashlib.sha256).hexdigest()[:6]
+    return f"{prefix}_{digest}"
+
+def scrub_text(text: str) -> str:
+    for pat in SECRET_PATTERNS:
+        text = pat.sub("[secret]", text)
+    return text
+
+def sanitize_row(row: dict, allow: set[str], key: bytes) -> dict:
+    out = {}
+    for field in allow:
+        v = row.get(field)
+        if field in ("user_id", "email"):
+            out[field] = pseudonym(str(v), key, "user")
+        elif isinstance(v, str):
+            out[field] = scrub_text(v)
+        else:
+            out[field] = v
+    return out
+```
+
+## Stage 3: typed, read-only MCP tools
+
+MCP gives a clean contract between the model and the systems it can touch. The mistake is to expose a generic capability ("run a query", "run a command") over that contract. The contract is only as safe as the narrowest tool behind it.
+
+My rules for tools:
+
+- **One question per tool.** `get_error_rate(service, window)` and `list_zero_cost_requests(window, limit)`, not `query(sql)`.
+- **Typed inputs with enums and bounds.** The service is one of a fixed set. The window is capped. The limit has a maximum. Invalid input is rejected before any query runs.
+- **Read-only at the credential level.** The tool's database role has no write grants. This is the real guarantee; a comment saying "read only" is not.
+- **Typed outputs.** The return type is a schema, run through the sanitizer, with a row cap and a truncation flag so the model knows when it is seeing a partial result.
+- **Everything logged.** Tool name, arguments, row count and caller, written before the result is returned.
+
+A tool in this style, using the Python MCP SDK:
+
+```python
+from typing import Literal
+from pydantic import BaseModel, Field
+from mcp.server.fastmcp import FastMCP
+
+mcp = FastMCP("ops-readonly")
+
+Service = Literal["gateway", "billing", "worker"]
+
+class ErrorRate(BaseModel):
+    service: Service
+    window_minutes: int
+    error_rate: float
+    sample_size: int
+    truncated: bool
+
+@mcp.tool()
+def get_error_rate(
+    service: Service,
+    window_minutes: int = Field(default=15, ge=1, le=240),
+) -> ErrorRate:
+    """Error rate for one service over a recent window. Read-only."""
+    audit_log("get_error_rate", service=service, window=window_minutes)
+    row = metrics_ro.error_rate(service, window_minutes)
+    return ErrorRate(service=service, window_minutes=window_minutes,
+                     error_rate=row.rate, sample_size=row.n, truncated=False)
+```
+
+Notice what is missing: there is no tool that writes, restarts, deploys or edits. If the model concludes a restart is the answer, it says so in a proposal. It cannot do it.
+
+The same discipline applies to the CLI side. For the services I run, the agent gets a read-only observability command-line tool plus a permission policy that denies anything that mutates state. The shell is a tool surface too, and it gets the same narrowing as an MCP server.
+
+## Stage 4 and 5: approvals bound to an exact version
+
+Here is the failure that "human in the loop" usually hides. A person clicks approve on a proposal. Between the click and the execution, something changes: the proposal text is edited, the target moves to a newer build, the data it referred to shifts. The approval was real, and it now covers something the human never saw.
+
+The fix is to make an approval a statement about a specific, hashed artifact:
+
+```python
+import hashlib, json
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Proposal:
+    id: str
+    action: str            # e.g. "rollback"
+    target_sha: str        # exact build the action applies to
+    params: dict
+    evidence_digest: str   # hash of the sanitized evidence it was based on
+
+    def digest(self) -> str:
+        body = json.dumps(
+            [self.action, self.target_sha, self.params, self.evidence_digest],
+            sort_keys=True,
+        )
+        return hashlib.sha256(body.encode()).hexdigest()
+
+def approve(queue, proposal_id: str, approver: str, seen_digest: str):
+    p = queue.get(proposal_id)
+    if p.digest() != seen_digest:
+        raise ValueError("proposal changed since it was shown to the reviewer")
+    queue.record_approval(proposal_id, approver, seen_digest)
+
+def execute(queue, proposal_id: str, deployed_sha: str):
+    p = queue.get(proposal_id)
+    a = queue.approval(proposal_id)
+    if a is None or a.digest != p.digest():
+        raise PermissionError("no approval for this exact proposal")
+    if deployed_sha != p.target_sha:
+        raise PermissionError("target changed since approval")
+    run_action(p)
+```
+
+Three things to note.
+
+The reviewer's client sends back the digest of what it displayed. If the stored proposal no longer matches, the approval is refused. The human approves bytes, not an id.
+
+The executor re-checks at execution time. An approval for "roll back build `abc123`" is not valid if production is now on `def456`. Approvals expire by construction, not by a timer.
+
+The executor is tiny and has no model in it. The code that holds write permission is the code with the fewest lines and the fewest dependencies, and it can be read in one sitting.
+
+This is the same idea as pinning a deploy to a commit SHA. The unit of trust is the exact version.
+
+## What the model is for
+
+After taking all of that away, what is left for the model? Quite a lot, just in the right place:
+
+- reading a stack trace and a log excerpt and forming a hypothesis about the cause
+- choosing which read-only tools to call next, within their limits
+- drafting the proposal and the plain-language explanation for the reviewer
+- noticing that three alerts share a cause
+
+That is judgement work on sanitized evidence. It is also the work where a wrong answer is cheap, because a human reads the proposal and the executor will not run anything that was not approved.
+
+## Failure modes I still design around
+
+- **Approval fatigue.** If every proposal needs a click, people stop reading. Playbooks reduce the volume, and proposals show a diff and the evidence summary at the top, not a wall of text.
+- **Prompt injection through data.** A log line or a user-supplied string can contain instructions. The model's only write path is a proposal a human reads, and tool outputs are treated as data in the prompt. This reduces the damage; it does not remove the risk of a misleading proposal, which is why the reviewer sees the evidence and not only the conclusion.
+- **Sanitizer drift.** New fields and new log formats appear. The allowlist and the golden tests are the defence, and they need an owner.
+- **Silent tool widening.** Someone adds a flexible parameter "just for debugging". Tool definitions are reviewed like API changes, and the database role is the backstop.
+
+## Summary
+
+Run deterministic logic before the model. Sanitize in code before the model sees anything. Give the model narrow, typed, read-only tools backed by read-only credentials. Make approval a statement about an exact hashed version, and keep the thing that executes it small and model-free.
+
+None of this makes the model smarter. It makes the system tolerable to be wrong, which is the property you actually need in operations. For how I check that the surrounding code deserves that trust, see [deterministic verification harnesses for AI-written code](/blog/deterministic-verification-harnesses-for-ai-code).

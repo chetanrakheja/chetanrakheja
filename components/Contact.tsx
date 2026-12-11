@@ -37,17 +37,6 @@ const links = [
     external: true,
   },
   {
-    label: "AICredits.in",
-    href: "https://aicredits.in",
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />
-        <path d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 4 9 15 15 0 0 1-4 9 15 15 0 0 1-4-9 15 15 0 0 1 4-9z" />
-      </svg>
-    ),
-    external: true,
-  },
-  {
     label: "MasterPrompting.net",
     href: "https://masterprompting.net",
     icon: (

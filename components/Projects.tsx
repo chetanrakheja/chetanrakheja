@@ -9,11 +9,11 @@ const projects = [
     title: "AICredits",
     url: "https://aicredits.in",
     displayUrl: "AICredits.in",
-    tag: "Live Product",
+    tag: "Engineering Project",
     live: true,
     description:
-      "Production LLM API gateway supporting multi-provider routing (OpenAI, Anthropic, and more) with a credit-based billing and usage tracking system. Built and deployed end to end.",
-    tags: ["Python", "LLM Routing", "PostgreSQL", "API Gateway", "Billing System"],
+      "Multi-provider LLM gateway built with AI coding agents (Claude Code, Codex) as a testbed for agent-driven development. Translates between OpenAI-compatible and Anthropic request formats with streaming and tool calling, backed by a mutation-tested billing path, a credit ledger, an MCP server and Grafana observability.",
+    tags: ["Go", "Next.js", "PostgreSQL", "MCP", "Verification Harnesses"],
     featured: true,
   },
   {

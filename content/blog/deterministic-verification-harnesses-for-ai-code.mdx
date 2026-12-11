@@ -1,0 +1,155 @@
+---
+title: "Green Tests, Wrong Bills: Deterministic Verification Harnesses for AI-Written Code"
+date: "2026-12-08"
+excerpt: "A large passing test suite still let two billing defects reach production. What I did about it: mutation-test the suite with deliberate failures, state the invariants as properties, and turn every repeated agent mistake into an enforced check, and prove a risky change safe by running code."
+tags: ["Testing", "Mutation Testing", "Property-Based Testing", "AI Engineering", "Agent Skills", "Verification"]
+readTime: "9 min read"
+---
+
+I build most of my side projects by directing AI coding agents, and I work as a test engineer by trade, so I read the agents' output the way I read anyone's: assuming the happy path works and looking for what nobody checked.
+
+The project in question is a multi-provider LLM gateway with a billing layer. It had 1,400+ automated tests, all green in CI. It also shipped two real billing defects to production: a double deduction and an overbilling bug on tokens. The suite did not fail on either one. This post is about why a green suite can say nothing, and about the three mechanisms I added so that the next defect has fewer places to hide.
+
+## A passing test measures the tests
+
+"All tests pass" is a statement about the tests, not about the code. Agents are very good at producing tests that pass. They are less reliable at producing tests that would fail if the code were wrong, and the two look identical in a CI log.
+
+The patterns I kept finding in agent-written tests:
+
+- **Tests that mirror the implementation.** The expected value is computed with the same formula the code uses, so a wrong formula passes against itself.
+- **One happy-path input per function.** Rounding, zero, empty and maximum values are untouched.
+- **Mocks that return what the code wants to hear.** The provider stub always returns a clean usage block, so the code path for a missing or partial usage block is never run.
+- **Assertions on shape, not value.** "The response has a `cost` field" instead of "the cost is 0.00042".
+
+Coverage numbers do not catch any of this. A line can be executed by a test that asserts nothing useful about it.
+
+## Mechanism 1: mutation testing with deliberate failures
+
+The cheapest honest question you can ask a test suite is: if I break the code on purpose, do you notice?
+
+I did this by hand for the billing path. I wrote 14 deliberate failures, each a small, realistic bug injected into the code, and ran the full suite against each one. The question per mutant is binary: did at least one test go red?
+
+The faults are the kind a tired human or an agent would introduce:
+
+- an off-by-one in a rounding step
+- input and output token prices swapped
+- cached tokens billed at the full rate
+- a retry path that deducts credits a second time
+- an error path that returns a response but skips the charge
+- a fallback to another provider that records zero cost
+- a streaming response that disconnects midway and is never billed
+- a balance check that uses greater-than where it needs greater-than-or-equal
+
+A mutant that the suite does not catch is a **survivor**, and every survivor is a missing test. I treat survivors as the output of the exercise. Each one got a regression test written against the specific broken behaviour, and then I ran the mutant again to confirm the new test went red. A test you have never seen fail is a test you have not verified.
+
+Tools exist to automate this (mutation frameworks exist for most languages), and for larger codebases you want them. For a bounded, high-stakes module such as billing, a hand-written list of 14 has two advantages. You choose faults that match the real failure modes of your domain, and you can read every one of them.
+
+## Mechanism 2: invariants as properties
+
+Example-based tests check the cases you thought of. Billing bugs live in the cases you did not. So for the money path I state what must always be true and let a generator hunt for counterexamples.
+
+The invariants, in plain language:
+
+1. A charge is never negative.
+2. The sum of ledger entries for a user equals the change in their balance. Always, not on average.
+3. A given request id produces at most one charge, however many times it is retried.
+4. More tokens never cost less than fewer tokens, holding the model constant.
+5. Cached input never costs more than uncached input.
+6. A delivered, non-free response never has a charge of zero.
+
+Invariant 3 is the one that would have caught the double deduction. Here is the shape of it as a property test, simplified from what I run (Go, using the `rapid` library):
+
+```go
+func TestChargeIsIdempotentPerRequest(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		usage := Usage{
+			InputTokens:  rapid.Int64Range(0, 2_000_000).Draw(t, "in"),
+			OutputTokens: rapid.Int64Range(0, 500_000).Draw(t, "out"),
+			CachedTokens: rapid.Int64Range(0, 1_000_000).Draw(t, "cached"),
+		}
+		retries := rapid.IntRange(1, 6).Draw(t, "retries")
+
+		ledger := NewTestLedger(StartingBalance(10_000_000))
+		for i := 0; i < retries; i++ {
+			_ = Settle(ledger, "req-1", usage)
+		}
+
+		if ledger.ChargeCount("req-1") != 1 {
+			t.Fatalf("request charged %d times", ledger.ChargeCount("req-1"))
+		}
+		if ledger.Balance() != ledger.Start()-ledger.TotalCharged() {
+			t.Fatalf("balance drifted from ledger")
+		}
+	})
+}
+```
+
+The generator will try zero tokens, huge tokens, six retries, and combinations I would not write by hand. When it finds a failure it shrinks the input to the smallest case that still fails, which is what makes the failure readable.
+
+The part that matters for agent work: **an invariant is a specification an agent cannot quietly satisfy by editing its own expected value.** The properties live in a file the agent is told not to modify without asking, and they do not contain a copy of the implementation's arithmetic.
+
+## Mechanism 3: turn repeated mistakes into enforcement
+
+The first two mechanisms find bugs in the product. The third finds bugs in the process.
+
+Agents repeat themselves. They add a second way to do something the repo already does one way. They copy the nearest example, which happens to be the outdated one. They claim a fix is complete after running only the test they wrote. I used to correct these in chat, and the correction lasted until the next session.
+
+A written instruction in a prompt file is advisory: nothing fails when an agent skips it. So I treat every contributor as an agent that sees only the files it opened, copies the nearest example and takes the shortest path that compiles, and I change the repo so that path is the right one. I package the two procedures I use most as agent skills, small folders of instructions that any session can load.
+
+**`correct`.** It runs when I have corrected the same thing twice, and its job is to make that mistake impossible rather than to remind anyone. It starts by finding the mistake classes in recent commits, reverts, review findings and the comments that explain workarounds. A class only counts once it has happened twice. Then each class is fixed at the highest level that works:
+
+1. **Architecture.** One owner per piece of state, one supported way per task, internals hidden so the wrong import fails, and the old way an agent would copy deleted.
+2. **Types**, so the bad state cannot be written.
+3. **A check whose error names the fix.** A script wired into the "am I done" command, a lint rule or a test.
+4. **A test of the behaviour.** Money and usage paths come first, and a test that still passes when the behaviour breaks gets fixed or deleted.
+5. **Docs last**, and only for judgement calls, because nothing fails when they are skipped.
+
+Two rules keep this honest. Every new check has to be proven against a real past mistake: check out the old commit or write the bad change, run the check and watch it fail, because a check that cannot fail proves nothing. And if a check flags code that already exists, it becomes a ratchet that fails only when a change adds more, so it never blocks all work without anyone deciding that it should. Any exception sits on the offending line with a reason, an expiry date and an approval. A short table in the repo records each rule and what enforces it.
+
+**`blast-radius`.** It runs before a risky change lands (money, auth, data, shared code), and it is deliberately not a caller list, since grep does that. The job is the breakage grep will not show. Most risky-looking changes are safe because of one or two facts, for example "this only touches cache entries that are already dead". The skill finds that fact and then requires proof, graded on a ladder:
+
+1. You said so, which is worth nothing alone.
+2. You pointed at a real `file:line`.
+3. You walked the failure step by step and it cannot reach.
+4. You ran it: a test or script calls the real code and fails loudly if you are wrong.
+5. You reproduced it in the running app.
+
+Step 4 is usually one focused test, and for code on a money path the failing test is written first. Where it looks beyond grep is the part I find most useful on a billing system:
+
+- the error paths of callers, where a new error from a lower layer can trigger a fallback that was never meant to run, such as a retry after output has already streamed
+- every path to the same behaviour: streaming and non-streaming, old and new API versions, zero-cost and free branches
+- readers outside the language, such as dashboards, queries, exports and another service reading the same column
+- configuration that differs in production, and aliases or defaults that resolve before the lookup you changed
+- real traffic: a new validation rule gets replayed read-only against recent real requests before it ships
+
+The output is a verdict (safe, safe with a change, or do not ship), the one fact the change depends on with the step it reached, a list of risks with locations, and a separate list of what was checked and cleared. If a fact could not be proven, the write-up says "unproven". For a wide or high-stakes change, an independent review from a different vendor is added, which is the loop from my [orchestration write-up](/blog/multi-agent-orchestration-claude-codex-gemini).
+
+Neither skill is clever. They encode a procedure and a standard of proof so that the model's judgement is spent on finding the fact and the check, and the repo's tooling does the part that must be repeatable.
+
+## Tests are not the only evidence
+
+The other thing I changed is what counts as "verified". For a billing change, a green suite is necessary and not sufficient. The checklist before anything is deployed:
+
+- the verification command passes, including the property tests
+- the mutants relevant to the change are still killed
+- a replay of the real failing request, when the change is a bug fix, reproduces the old failure on the old code and passes on the new
+- a billing smoke test runs against the deployed build, and a health check gates the rollout
+
+The replay deserves a note. For every production bug I keep the actual failing request, scrubbed of identifying data, as a fixture. It is the best test I own because nobody had to guess the input.
+
+Alerts on the live system are the last layer and not a substitute for the others. Mine flag requests that completed but were billed at zero, responses delivered without a charge, and fallbacks with zero recorded cost. They exist because I assume some defect will get past everything above.
+
+## What this does not solve
+
+Being specific about limits, because "deterministic" can sound like a promise:
+
+- Invariants only cover what you thought to write down. A wrong requirement passes every property.
+- Hand-picked mutants reflect my imagination. A mutation tool will find ones I would not.
+- Property tests are slower than example tests and need a budget in CI.
+- A check script that is too strict gets disabled. Every check needs an owner and an escape hatch with a recorded reason.
+
+## The takeaway
+
+Do not ask "do the tests pass?" Ask "what would make these tests fail, and have I tried it?" Break the code deliberately and see what notices. Write down what must always be true. And the moment you catch yourself correcting the same agent mistake twice, stop correcting and change the repo so it cannot happen again.
+
+That works for the multi-agent setup in my [orchestration write-up](/blog/multi-agent-orchestration-claude-codex-gemini) too: an independent reviewer proposes a failing scenario, and a deterministic harness is what proves it fails.

@@ -1,0 +1,138 @@
+---
+title: "Orchestrating Claude, Codex and Gemini: Routing, Adversarial Review and Token Discipline"
+date: "2026-12-11"
+excerpt: "How I run several AI coding and research agents on one codebase without them agreeing with each other by default: task-based routing, cross-vendor review that tries to break the diff, and the habits that stop context and cache tokens leaking."
+tags: ["Multi-Agent Systems", "AI Engineering", "Claude Code", "Codex", "Gemini", "Orchestration"]
+readTime: "9 min read"
+---
+
+Running one coding agent is easy. Running three from different vendors on the same repository is where the engineering starts, because the failure is no longer "the model wrote bad code". The failure is that three models can read the same diff, all say it looks fine, and all be wrong in the same direction.
+
+This post is the setup I use to get independent opinions out of Claude, Codex and Gemini, and the rules that keep the whole thing cheap enough to leave running. None of it needs a framework. It is a handful of conventions around git worktrees, written briefs and a human approval gate.
+
+## One orchestrator, many workers
+
+The shape is deliberately boring:
+
+1. **One orchestrator session** owns the plan, the branch and the final decision. In my case that is a Claude Code session.
+2. **Workers** are short-lived. Each gets one task, one isolated checkout and one written brief.
+3. **Every worker returns a result, not a transcript.** A short summary, the files touched, the commands it ran and what it could not verify.
+4. **A human approves** anything that leaves the machine: pushes, deploys, anything touching production data.
+
+The orchestrator never edits in a worker's checkout, and a worker never edits in the orchestrator's. Isolation is a git worktree per worker. This sounds like housekeeping, but it removes an entire class of bug where two agents save over each other's half-finished edits and nobody can say which one introduced a regression.
+
+One non-obvious detail: git's stash stack is shared across every worktree of a repository. An agent that runs a bare `git stash` and a second agent that runs `git stash pop` will swap each other's work. The rule in my agent instructions is simple: no bare stash. Use a temporary commit, or a stash with a unique tag and apply by SHA. That rule exists because of a real near-miss, not because it looked tidy.
+
+## The brief is the interface
+
+Most multi-agent disappointment is a brief problem. A worker that gets "review this" will produce a review of whatever it guesses you mean. The brief template I use has six parts:
+
+- **Goal**: one sentence, including what "done" looks like.
+- **Context pointers**: file paths and docs to read, not pasted content.
+- **Already ruled out**: what I checked and what I believe is not the cause. This stops the worker re-deriving my first hour.
+- **Scope fence**: which files it may change and which it must not touch.
+- **Output contract**: the exact shape of the answer.
+- **Artifact location**: where screenshots, logs and reports go, so nothing is scattered across `/tmp`.
+
+The output contract matters most. For review work I ask for findings as structured data:
+
+```json
+{
+  "findings": [
+    {
+      "file": "billing/settle.go",
+      "line": 212,
+      "claim": "Refund path skips the idempotency check",
+      "failure_scenario": "Retry after timeout with the same request id credits the account twice",
+      "confidence": "confirmed | plausible"
+    }
+  ]
+}
+```
+
+A finding without a `failure_scenario` is an opinion. Forcing a concrete input and a concrete wrong outcome filters out most of the noise before I read anything.
+
+## Why review has to cross vendors
+
+If the same model family writes the code and reviews it, the reviewer shares the author's blind spots: the same training data, the same habits about what "idiomatic" looks like, the same tendency to find a plausible-looking pattern and move on. Asking it a second time with a different prompt helps a little. Asking a different vendor's model helps more, because the errors are less correlated.
+
+So the rule is: **the author and the adversarial reviewer are never the same vendor.** Claude implements, Codex reviews. When Codex implements, Claude reviews. When the change touches something expensive to get wrong, both review.
+
+Three details make this work rather than becoming theatre.
+
+**Give the reviewer the code, not your conclusion.** If the brief says "I think this is correct, please confirm", you will get a confirmation. The brief says "find an input where this produces a wrong result" and attaches the diff.
+
+**Make the reviewer try to disprove, not to approve.** The prompt asks for failing scenarios, missing cases, unhandled errors and violated invariants. "Looks good" is not an allowed output unless it lists what was checked.
+
+**Verify before acting.** A reviewer finding is a hypothesis. Before I change code in response, I reproduce it, usually by writing the failing test first. Reviewers invent problems at a steady rate, and fixing an imaginary bug is how a clean diff turns into a messy one.
+
+There is a second loop for small findings: the orchestrator fixes them directly. Spawning a new agent to rename a variable costs more context than the fix is worth.
+
+## Task-based routing
+
+I do not pick a model by loyalty. I pick by the shape of the task, and I keep the table in version control so it changes by pull request rather than by mood. A simplified sketch of the idea:
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Route:
+    agent: str          # which CLI / vendor handles it
+    isolation: str      # "none" | "worktree"
+    may_write: bool
+
+ROUTES = {
+    "implement":         Route("claude", "worktree", may_write=True),
+    "adversarial_review": Route("codex",  "worktree", may_write=False),
+    "bulk_reading":      Route("gemini", "none",     may_write=False),
+    "independent_check": Route("codex",  "none",     may_write=False),
+}
+
+def route(task_kind: str, author: str | None = None) -> Route:
+    r = ROUTES[task_kind]
+    if task_kind.endswith("review") and r.agent == author:
+        raise ValueError("reviewer must be a different vendor than the author")
+    return r
+```
+
+The part I care about is the last guard. The cross-vendor rule is enforced in code, not remembered. Everything else in the table is a default I adjust as I learn what each tool is good at.
+
+My current defaults, which are observations from my own usage and not benchmarks:
+
+- **Claude Code** drives implementation and the orchestration loop. It handles long edit sessions and tool use well, and it reads project instructions reliably.
+- **Codex** is my second pair of eyes for review and for independent re-implementation of a risky function, because its mistakes tend to differ from the ones Claude makes.
+- **Gemini** gets the reading-heavy jobs: summarising a large directory, a long log, or a pile of vendor documentation, where the output I want is a short brief and not code.
+
+The point of routing is not that one model is better. It is that reading is cheap and parallel, writing is serial and risky, and review is only valuable when it is independent.
+
+## Cutting context and cache waste
+
+Token spend in multi-agent work does not come from the code. It comes from re-reading, re-explaining and waiting badly. The habits that made the biggest difference:
+
+**Delegate reading, keep the conclusion.** If answering a question means opening twenty files, a worker does that and returns three sentences. My context gets the answer, not the twenty files. The reverse also holds: if I already know the file and the line, I read it myself. A subagent for a one-line lookup is a net loss.
+
+**Keep the stable prefix stable.** Prompt caching rewards identical beginnings. Project instructions, tool definitions and the standing rules should sit at the start and not change mid-session. Editing the top of a long conversation invalidates everything after it. I keep the standing instructions short and move task-specific material to the end.
+
+**Do not poll.** A loop that asks a background worker "are you done?" every thirty seconds pays for a full turn each time and returns nothing. The design rule is that workers notify on completion and the orchestrator ends its turn. If I must wait on something external, I sleep for a long interval or a short one, not in between.
+
+**Mind the cache window.** The default prompt cache lives for about five minutes. Waking up at six minutes means the next turn reads the entire conversation uncached. So the useful choices are either under that window, to stay warm while watching something that changes fast, or well over it, to make one cache miss buy a long wait. A five-minute check-in is the worst of both.
+
+**Cap the worker output.** "Return at most ten findings, ranked" is a cost control as much as a quality control. Unbounded reviewers produce unbounded reading for me and for the next agent.
+
+**Do not re-verify what the tool already confirmed.** If a write succeeded, I do not read the file back. If the typecheck passed, I do not rerun it to feel better. Each of those is small. Over a day they are most of the bill.
+
+## What goes wrong
+
+The honest list of failures I have hit:
+
+- **Anchoring.** I attach my theory to a review brief without noticing, and the reviewer adopts it. Fix: write the brief, then delete every sentence that states a conclusion.
+- **Agreement drift.** Two agents in a long thread start echoing each other. Fix: reviews are separate, fresh sessions, not replies in the author's thread.
+- **Scope creep in workers.** A worker asked to fix a test refactors the module. Fix: the scope fence in the brief, and a diff check that fails when files outside the fence change.
+- **False confidence from a green run.** An agent reports "tests pass" for a suite that never exercised the changed path. This one is large enough that it gets its own post on [deterministic verification harnesses](/blog/deterministic-verification-harnesses-for-ai-code).
+- **Cost without a ceiling.** Several agents in parallel can burn a surprising amount quickly. Fix: a small fixed number of workers per task, and the orchestrator asks before fanning out.
+
+## What I would tell someone starting
+
+Start with two agents, not five: one that writes and one from a different vendor that tries to break it. Put each in its own worktree. Write the brief template down once and reuse it. Require a failing scenario for every finding. Make a human approve the push.
+
+That is most of the value. Routing tables, a third model for reading, and token tuning all come after you have an independent reviewer you actually trust, and trust here means the reviewer's findings keep turning into real failing tests.

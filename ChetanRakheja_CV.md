@@ -20,9 +20,9 @@ New Delhi / NCR, India · +91 99104 54745 · rakhejachetan@gmail.com
 
 ## Summary
 
-SDET with 7.5 years in software testing, fully focused on test automation across web (4.5 years), mobile on Android and iOS (3 years) and backend/API (7.5 years) for enterprise banking and telecom systems. Works across a mixed stack in Java (4 years), Python (3.5 years) and JavaScript, chosen per project and product need, with AWS and CI/CD experience (3–4 years of AWS). Mostly owns projects end-to-end, and on select projects leads and delegates to an assigned team to deliver faster.
+SDET with 7.5 years in software testing, fully focused on test automation across web (4.5 years), mobile on Android and iOS (3 years) and backend/API (7.5 years) for enterprise banking and telecom systems. Works across a mixed stack in Java (4 years), Python (3.5 years) and JavaScript, chosen per project and product need, with 3–4 years on AWS. Mostly owns projects end-to-end, and on select projects leads and delegates to an assigned team to deliver faster.
 
-Uses AI daily to write test cases and automation scripts, working directly in the main repository, and builds custom tools and MCP servers that connect AI to databases for automated testing and quick verification checks. Built AICredits.in, a multi-provider LLM gateway (integrating the Claude API, OpenAI and more) with 5,000+ users, by directing AI coding agents, with 1,400+ automated tests, a CI/CD pipeline and Grafana cost and usage observability. At Iris Software (NAB), I prototyped MCP-compatible agent tooling that executes multi-step API workflows and verifies database state.
+Uses AI daily to write test cases and automation scripts, working directly in the main repository, and builds custom tools and MCPs that connect AI to databases for automated testing and quick verification checks. Built AICredits.in, a multi-provider LLM gateway with 5,000+ users, by directing AI coding agents.
 
 ---
 
@@ -31,11 +31,9 @@ Uses AI daily to write test cases and automation scripts, working directly in th
 - **Test Automation:** Selenium, Playwright, Appium (Android and iOS), Rest Assured, Postman, Pytest, JMeter; API, web, mobile and backend testing; 7.5 years of experience
 - **AI & LLM:** AI-assisted test case and automation script generation, AI coding agents (Cursor, Claude Code, Codex), Agentic AI, MCP (custom server and client tooling connecting AI to databases), LLM evaluation (Ragas, DeepEval; coursework), LLM API integration (Claude, OpenAI, Gemini, Bedrock: chat, streaming, tool calling, embeddings), prompt engineering, multi-provider routing, LLM cost and usage governance, RAG (conceptual)
 - **Languages & Frameworks:** Java (4 years), Python (3.5 years), JavaScript, TypeScript, React / Next.js, SQL, REST API design (OpenAPI), microservices
-- **Data & Messaging:** Apache Kafka, Avro schemas / contract testing, Apache Airflow, Parquet, Pandas, Jupyter notebooks
-- **Databases:** PostgreSQL (incl. pgvector), Redis, MongoDB, MySQL, Oracle
-- **CI/CD & Cloud:** CI/CD pipelines (GitHub Actions, GitLab CI, Jenkins), Docker, Docker Compose, Kubernetes / OpenShift (kubectl), Linux, Traefik, AWS (3–4 years); working knowledge of GCP and Azure
-- **Observability:** Prometheus, Grafana, Loki, Alertmanager
-- **Test Reliability:** test automation frameworks, regression and integration test suites (1,400+ automated tests, Pytest), API contract testing, distributed-system validation, performance testing (JMeter), root-cause analysis
+- **Data & Databases:** Apache Kafka, Avro schemas / contract testing, Apache Airflow, Parquet, Pandas, PostgreSQL (incl. pgvector), Redis, MongoDB, MySQL, Oracle
+- **CI/CD, Cloud & Observability:** GitHub Actions, GitLab CI, Jenkins, Docker, Kubernetes / OpenShift (kubectl), Linux, AWS (3–4 years), working knowledge of GCP and Azure; Prometheus, Grafana, Loki, Alertmanager
+- **Test Reliability:** regression and integration suites (1,400+ automated tests), API contract testing, distributed-system validation, performance testing (JMeter), root-cause analysis
 
 ---
 
@@ -47,12 +45,10 @@ Built by directing AI coding agents (Claude Code, Codex); I own the requirements
 - **Making AI-written code trustworthy:** 1,400+ automated tests, a **GitHub Actions CI/CD pipeline** (Go tests, frontend and admin lint/typecheck/build, and an integration job against Postgres and Redis on every push and PR to `main`), a regression test for every production bug (including a replay of the real failing request), and manual, SHA-pinned deploys with a pre-deploy billing smoke test and health-check gating.
 - **Billing correctness & monitoring:** automated alerts for billing discrepancies (requests completed but billed at zero, delivered-but-unbilled responses, zero-cost fallbacks); found and fixed two real billing defects (a double-deduction and token overbilling) in production.
 - **Usage observability (Grafana):** 14 dashboards, ~50 custom Prometheus metrics and 22 alert rules covering requests, tokens, latency, errors, cost and margin by provider, model and user, with a per-request record and credit ledger so any charge can be traced and reconciled.
-- **Agent guardrails:** a permission policy, reusable skills and a read-only observability CLI for safe production triage; I review and approve every change before deploy.
-- **Cost and usage control:** cross-provider fallback and retries, per-key and per-user spend budgets, rate limits and model allow-lists.
-- **Reliability & security:** health checks, graceful shutdown that flushes in-flight billing batches, daily backups with a hot standby, scoped API keys, and secret scrubbing in logs.
+- **Guardrails, cost control & reliability:** agent permission policy and a read-only observability CLI for safe production triage (I approve every change before deploy); cross-provider fallback, per-key and per-user spend budgets and rate limits; graceful shutdown that flushes in-flight billing batches, daily backups with a hot standby, scoped API keys and secret scrubbing in logs.
 
 ### Personal Automation & Scraping Tooling
-- Built personal automation and scraping tools for web and mobile apps, using AI tools (Cursor, Claude) to speed up development.
+Built personal automation and scraping tools for web and mobile apps, using AI tools (Cursor, Claude) to speed up development.
 
 ---
 

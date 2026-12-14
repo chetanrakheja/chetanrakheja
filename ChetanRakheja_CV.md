@@ -22,14 +22,15 @@ New Delhi / NCR, India · +91 99104 54745 · rakhejachetan@gmail.com
 
 SDET with 7.5 years in software testing, fully focused on test automation across web (4.5 years), mobile on Android and iOS (3 years) and backend/API (7.5 years) for enterprise banking and telecom systems. Works across a mixed stack in Java (4 years), Python (3.5 years) and JavaScript, chosen per project and product need, with 3–4 years on AWS. Mostly owns projects end-to-end, and on select projects leads and delegates to an assigned team to deliver faster.
 
-Uses AI daily to write test cases and automation scripts, working directly in the main repository, and builds custom tools and MCPs that connect AI to databases for automated testing and quick verification checks. Built AICredits.in, a multi-provider LLM gateway with 5,000+ users, by directing AI coding agents.
+Uses AI coding assistants (Cursor, Claude Code, Codex) daily to write test cases and automation scripts, working directly in the main repository, and builds custom tools and MCPs that connect AI to databases for automated testing and quick verification checks. Built AICredits.in, a multi-provider LLM gateway with 5,000+ users, by directing AI coding agents.
 
 ---
 
 ## Technical Skills
 
 - **Test Automation:** Selenium, Playwright, Appium (Android and iOS), Rest Assured, Postman, Pytest, JMeter; API, web, mobile and backend testing; 7.5 years of experience
-- **AI & LLM:** AI-assisted test case and automation script generation, AI coding agents (Cursor, Claude Code, Codex), Agentic AI, MCP (custom server and client tooling connecting AI to databases), LLM evaluation (Ragas, DeepEval; coursework), LLM API integration (Claude, OpenAI, Gemini, Bedrock: chat, streaming, tool calling, embeddings), prompt engineering, multi-provider routing, LLM cost and usage governance, RAG (conceptual)
+- **AI-Assisted Coding & Testing:** Cursor, Claude Code and Codex for writing test cases, automation scripts and framework code directly in the main repository; prompt engineering for AI-driven test generation; AI-built verification checks that run against databases and APIs
+- **AI & LLM:** Agentic AI, MCP (custom server and client tooling connecting AI to databases), LLM evaluation (Ragas, DeepEval; coursework), LLM API integration (Claude, OpenAI, Gemini, Bedrock: chat, streaming, tool calling, embeddings), prompt engineering, multi-provider routing, LLM cost and usage governance, RAG (conceptual)
 - **Languages & Frameworks:** Java (4 years), Python (3.5 years), JavaScript, TypeScript, React / Next.js, SQL, REST API design (OpenAPI), microservices
 - **Data & Databases:** Apache Kafka, Avro schemas / contract testing, Apache Airflow, Parquet, Pandas, PostgreSQL (incl. pgvector), Redis, MongoDB, MySQL, Oracle
 - **CI/CD, Cloud & Observability:** GitHub Actions, GitLab CI, Jenkins, Docker, Kubernetes / OpenShift (kubectl), Linux, AWS (3–4 years), working knowledge of GCP and Azure; Prometheus, Grafana, Loki, Alertmanager
@@ -48,9 +49,6 @@ Built by directing AI coding agents (Claude Code, Codex); I own the requirements
 - **Guardrails, cost control & reliability:** agent permission policy and a read-only observability CLI for safe production triage (I approve every change before deploy); cross-provider fallback, per-key and per-user spend budgets and rate limits; graceful shutdown that flushes in-flight billing batches, daily backups with a hot standby, scoped API keys and secret scrubbing in logs.
 - **Personal automation & scraping tooling:** built personal automation and scraping tools for web and mobile apps, using AI tools (Cursor, Claude) to speed up development.
 
-### AI Framework for Assistant Coding · 2026 – Present
-Built a framework for developing with AI coding assistants (Claude Code, Codex, Gemini, Cursor): an orchestrator plans while workers each take one task in an isolated git worktree with a written brief, and a human approves anything that leaves the machine. Deterministic checks keep AI-written code honest: mutation testing, property-based invariants, reusable skills and permission policies.
-
 ---
 
 ## Professional Experience
@@ -59,7 +57,7 @@ Built a framework for developing with AI coding assistants (Claude Code, Codex, 
 **Senior Software Development Engineer in Test** | Jul 2025 – Present
 
 - Designed and built an **Agentic AI tooling proof of concept (MCP-compatible)** in a test environment, enabling LLM agents to execute multi-step API workflows, verify database state, generate test cases from technical specifications and extract engineering artifacts.
-- Use AI tools (Cursor, Claude) to write test cases and automation scripts, working directly in the main repository, and built custom tools and MCPs connecting AI with databases to automate testing and quick verification checks.
+- Use AI coding assistants (Cursor, Claude Code) to write test cases and automation scripts, working directly in the main repository, and built custom tools and MCPs connecting AI with databases to automate testing and quick verification checks.
 - Prototyped LLM workflows that analyse enterprise codebases to surface likely fault locations and error context for developers.
 - Built an **Avro-based contract-testing framework** validating microservice integrations and backward compatibility.
 - Automated Kafka schema and event verification across distributed services.

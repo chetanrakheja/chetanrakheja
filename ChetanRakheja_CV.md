@@ -46,12 +46,10 @@ Built by directing AI coding agents (Claude Code, Codex); I own the requirements
 - **Billing correctness & monitoring:** automated alerts for billing discrepancies (completed but billed at zero, delivered-but-unbilled, zero-cost fallbacks); found and fixed two real production billing defects (double-deduction, token overbilling).
 - **Usage observability (Grafana):** 14 dashboards, ~50 custom Prometheus metrics and 22 alert rules covering requests, tokens, latency, errors, cost and margin by provider, model and user, with a per-request record and credit ledger so any charge can be traced and reconciled.
 - **Guardrails, cost control & reliability:** agent permission policy and a read-only observability CLI for safe production triage (I approve every change before deploy); cross-provider fallback, per-key and per-user spend budgets and rate limits; graceful shutdown that flushes in-flight billing batches, daily backups with a hot standby, scoped API keys and secret scrubbing in logs.
+- **Personal automation & scraping tooling:** built personal automation and scraping tools for web and mobile apps, using AI tools (Cursor, Claude) to speed up development.
 
 ### AI Framework for Assistant Coding · 2026 – Present
 Built a framework for developing with AI coding assistants (Claude Code, Codex, Gemini, Cursor): an orchestrator plans while workers each take one task in an isolated git worktree with a written brief, and a human approves anything that leaves the machine. Deterministic checks keep AI-written code honest: mutation testing, property-based invariants, reusable skills and permission policies.
-
-### Personal Automation & Scraping Tooling
-Built personal automation and scraping tools for web and mobile apps, using AI tools (Cursor, Claude) to speed up development.
 
 ---
 

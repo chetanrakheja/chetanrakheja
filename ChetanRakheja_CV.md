@@ -16,25 +16,26 @@ New Delhi / NCR, India · +91 99104 54745 · rakhejachetan@gmail.com
 
 ---
 
-## Software Engineer | Python · Automation · Agentic AI
+## Senior SDET | Test Automation · API · Mobile · AI-Assisted Testing
 
 ## Summary
 
-Software engineer with 7+ years building Python automation platforms, REST API tooling and CI/CD pipelines for enterprise banking and telecom systems, now focused on Agentic AI and LLM-powered services.
+SDET with 7.5 years in software testing, fully focused on test automation across web (4.5 years), mobile on Android and iOS (3 years) and backend/API (7.5 years) for enterprise banking and telecom systems. Works across a mixed stack in Java (4 years), Python (3.5 years) and JavaScript, chosen per project and product need, with AWS and CI/CD experience (3–4 years of AWS). Mostly owns projects end-to-end, and on select projects leads and delegates to an assigned team to deliver faster.
 
-Built AICredits.in, a multi-provider LLM gateway (integrating the Claude API, OpenAI and more) with 4,500+ users, by directing AI coding agents. I made it dependable with 1,400+ automated tests, a CI/CD pipeline, Grafana cost and usage observability, and billing-leak alerts. At Iris Software (NAB), I prototyped MCP-compatible agent tooling that executes multi-step API workflows and verifies database state.
+Uses AI daily to write test cases and automation scripts, working directly in the main repository, and builds custom tools and MCP servers that connect AI to databases for automated testing and quick verification checks. Built AICredits.in, a multi-provider LLM gateway (integrating the Claude API, OpenAI and more) with 5,000+ users, by directing AI coding agents, with 1,400+ automated tests, a CI/CD pipeline and Grafana cost and usage observability. At Iris Software (NAB), I prototyped MCP-compatible agent tooling that executes multi-step API workflows and verifies database state.
 
 ---
 
 ## Technical Skills
 
-- **AI & LLM:** Agentic AI, MCP (server and client tooling), LLM evaluation (Ragas, DeepEval; coursework), LLM API integration (Claude, OpenAI, Gemini, Bedrock: chat, streaming, tool calling, embeddings), prompt engineering, multi-provider routing, LLM cost and usage governance, RAG (conceptual), Claude Code / Codex workflows
-- **Languages & Frameworks:** Python (automation, REST services), Java, TypeScript, JavaScript, React / Next.js, SQL, REST API design (OpenAPI), microservices
+- **Test Automation:** Selenium, Playwright, Appium (Android and iOS), Rest Assured, Postman, Pytest, JMeter; API, web, mobile and backend testing; 7.5 years of experience
+- **AI & LLM:** AI-assisted test case and automation script generation, AI coding agents (Cursor, Claude Code, Codex), Agentic AI, MCP (custom server and client tooling connecting AI to databases), LLM evaluation (Ragas, DeepEval; coursework), LLM API integration (Claude, OpenAI, Gemini, Bedrock: chat, streaming, tool calling, embeddings), prompt engineering, multi-provider routing, LLM cost and usage governance, RAG (conceptual)
+- **Languages & Frameworks:** Java (4 years), Python (3.5 years), JavaScript, TypeScript, React / Next.js, SQL, REST API design (OpenAPI), microservices
 - **Data & Messaging:** Apache Kafka, Avro schemas / contract testing, Apache Airflow, Parquet, Pandas, Jupyter notebooks
 - **Databases:** PostgreSQL (incl. pgvector), Redis, MongoDB, MySQL, Oracle
-- **CI/CD & Cloud:** CI/CD pipelines (GitHub Actions, GitLab CI, Jenkins), Docker, Docker Compose, Kubernetes / OpenShift (kubectl), Linux, Traefik, AWS; working knowledge of GCP and Azure
+- **CI/CD & Cloud:** CI/CD pipelines (GitHub Actions, GitLab CI, Jenkins), Docker, Docker Compose, Kubernetes / OpenShift (kubectl), Linux, Traefik, AWS (3–4 years); working knowledge of GCP and Azure
 - **Observability:** Prometheus, Grafana, Loki, Alertmanager
-- **Test Automation & Reliability:** test automation frameworks, regression and integration test suites (1,400+ automated tests, Pytest), API contract testing, distributed-system validation, performance testing (JMeter), root-cause analysis
+- **Test Reliability:** test automation frameworks, regression and integration test suites (1,400+ automated tests, Pytest), API contract testing, distributed-system validation, performance testing (JMeter), root-cause analysis
 
 ---
 
@@ -50,6 +51,9 @@ Built by directing AI coding agents (Claude Code, Codex); I own the requirements
 - **Cost and usage control:** cross-provider fallback and retries, per-key and per-user spend budgets, rate limits and model allow-lists.
 - **Reliability & security:** health checks, graceful shutdown that flushes in-flight billing batches, daily backups with a hot standby, scoped API keys, and secret scrubbing in logs.
 
+### Personal Automation & Scraping Tooling
+- Built personal automation and scraping tools for web and mobile apps, using AI tools (Cursor, Claude) to speed up development.
+
 ---
 
 ## Professional Experience
@@ -58,6 +62,7 @@ Built by directing AI coding agents (Claude Code, Codex); I own the requirements
 **Senior Software Development Engineer in Test** | Jul 2025 – Present
 
 - Designed and built an **Agentic AI tooling proof of concept (MCP-compatible)** in a test environment, enabling LLM agents to execute multi-step API workflows, verify database state, generate test cases from technical specifications and extract engineering artifacts.
+- Use AI tools (Cursor, Claude) to write test cases and automation scripts, working directly in the main repository, and built custom tools and MCPs connecting AI with databases to automate testing and quick verification checks.
 - Prototyped LLM workflows that analyse enterprise codebases to surface likely fault locations and error context for developers.
 - Built an **Avro-based contract-testing framework** validating microservice integrations and backward compatibility.
 - Automated Kafka schema and event verification across distributed services.
@@ -71,7 +76,7 @@ Built by directing AI coding agents (Claude Code, Codex); I own the requirements
 - Dockerized the platform for portable execution; worked with DevOps to stabilise CI/CD and reduce flaky tests.
 - Integrated Prometheus APIs and monitored service health in Grafana; deployed and operated services on OpenShift (cron, log analysis, troubleshooting).
 - Automated daily production verification (30+ minutes saved per day); built Python utilities for production data parsing and automated reporting.
-- Mentored 4+ junior engineers; rolled out API testing best practices across the team.
+- Owned projects end-to-end; led and delegated tasks to an assigned team on select projects to deliver faster. Mentored 4+ junior engineers and rolled out API testing best practices across the team.
 
 ### Comviva Technologies (Tech Mahindra) — Gurugram, India
 **Software Development Engineer in Test** | Sep 2019 – Sep 2022
